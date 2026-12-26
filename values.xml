@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">MERAJX VPN — NEXT GENERATION</string>
+    <style name="Theme.Merajx" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#060D1C</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
+</resources>

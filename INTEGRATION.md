@@ -1,0 +1,46 @@
+# MERAJX VPN — NEXT GENERATION
+## Engineering report
+
+**Scope.** This is a partial reconstruction with a single WireGuard backend. A full merge of the two applications was not achieved. There is no bundled server, account, APK, signing key or production certification.
+
+## Source comparison
+
+The MERAJX archive held nine Kotlin files. CyberHome supplied the shield container, animated ring, color palette, traffic pills and server cards. These were adapted to actual session states, byte totals and selectable local profiles. The referenced merajx_shield drawable was absent, so this project includes a newly drawn M shield. HomeScreen, AimobixRoot and RouteMap referred to missing models, strings, components, IP services and repositories. DnsScannerScreen lacked its scanner engine. AppLog lacked its log models. ProtonEngine and ProtonModels described WireGuard and OpenVPN UDP/TCP options but depended on missing account, storage, service, core and native integration classes. WarpEngine relied on a separate Aether helper for WARP and Psiphon. No Gradle files, Android manifest, JNI code, resources or compiled libraries were in that upload. An existing package's signing identity and data schema could not be recovered.
+
+X-VPN 2.1.3 supplied a Cargo workspace with a Dioxus UI, Tokio orchestration, Rust session and proxy modules, Go helpers, Android Kotlin bridges and packaging scripts. Its Android service passes a TUN descriptor to another runtime. The desktop and mobile targets use different combinations of components. Engine modules and build references alone do not demonstrate working Android support. The included OpenVPN archive contained an x86-64 GNU/Linux executable and Linux shared objects. Its loader requires glibc. It is unsuitable for Android's Bionic runtime.
+
+The integration retained MERAJX Compose controls and ported X-VPN's custom WireGuard link field mapping and address normalization to Java. The DNS presets, four-server cap, local QR import and application filtering concepts came from X-VPN. ZXing reads selected images. The official WireGuard Android library processes app inclusion and exclusion rules. No X-VPN Rust, Go or JNI runtime runs alongside WireGuard. The supplied X-VPN README declares MIT licensing but lacks the referenced license file. Confirm redistribution rights for both source inputs and brand assets before release.
+
+## Method and compatibility matrix
+
+| Input | Outcome |
+| --- | --- |
+| Standard single-peer WireGuard, including suitable provider-exported configurations | Integrated with com.wireguard.android tunnel 1.0.20260102 and its GoBackend. WireGuard uses UDP transport and carries routed IP traffic. |
+| X-VPN wg and wireguard links | Imported from text or QR. Supports address/ip, publickey/pbk, presharedkey/psk, mtu, keepalive and dns. Address families determine default routes for links. File profiles retain AllowedIPs. Link labels are discarded. Reserved bytes and unknown extensions are rejected. |
+| Proton sign-in, automatic server discovery, Stealth and TCP transports | Absent. Imported standard WireGuard profiles are the available path. |
+| OpenVPN TCP/UDP | Absent. MERAJX native bindings were missing and the bundled Linux executable is incompatible. |
+| WARP, Psiphon, Firefox, Opera, VeePN, Lantern, Tor and bridges | Absent. Their sidecars, session flows and proxy adapters were not ported or tested. |
+| VLESS, VMess, Trojan, Shadowsocks, Hysteria2, HTTP, SOCKS and chained relay modes | Absent. These need additional protocol runtimes and TUN routing integration. |
+| TLS interception, CA installation, bundled accounts, self-update and external downloads | Excluded. No embedded credentials, certificate installation, account WebView or updater is required by this implementation. |
+
+The scanner, public-IP map, method racing, in-app per-package picker, user accounts, full localization, live speed chart and ad-block repository were not recovered. There is no subscription sync or independent DNS test. No comparison of throughput, battery consumption or success rates was possible.
+
+## Session and data handling
+
+1. The activity uses Android's document picker. Text input is capped at 64 KiB. Software-decoded QR images are sampled to at most 1600 pixels per side before ZXing. The WireGuard parser validates key encodings and configuration syntax. One peer, an endpoint, local addresses, allowed routes, at most four DNS addresses and MTU 1280–1500 are required. Very small MTUs, multi-peer setups and platform-specific hooks are outside this scope.
+2. Profiles are normalized and encrypted with AES-GCM using Android Keystore, a fresh IV and the profile identifier as authenticated data. Favorites, identifiers, creation times, resolver and recovery preferences are local metadata. Backup is disabled. Plaintext export needs confirmation. Export omits comments and runtime overrides. Original files and QR images remain under the user's control. Lost Keystore keys require reimport.
+3. Android VPN consent precedes the foreground coordinator. Only the library's protected VpnService owns a TUN interface. SessionService serializes attempts, observes validated non-VPN networks and delegates establishment, UDP socket protection and teardown to GoBackend. Native calls run on an IO dispatcher. Stop cancels session work and requests cleanup even during cancellation. Blocking DNS lookup or native calls can delay shutdown.
+4. The state flow separates permission/profile errors, startup, peer confirmation, connection, interruptions, retry, teardown and failure. Interface creation alone cannot set Connected. A peer must report a recent handshake. Startup allows 25 seconds after backend activation. Connected sessions poll every three seconds. A missing or older-than-210-second handshake invalidates the state. This is a freshness window, so route failure can precede the UI change. Invalid keys and an unreachable peer can both cause a timeout. A wrong device clock can affect freshness.
+5. Automatic recovery can be disabled. Delays are 2, 4 and 8 seconds, reset after a minute of stable connection. Initial network discovery allows two seconds, followed by up to one minute of waiting when recovery is enabled. The most recently discovered validated network is a transition signal. Android chooses the actual underlying route. This heuristic can restart an otherwise usable tunnel on a multihomed device.
+6. Traffic totals and elapsed time describe the current tunnel attempt. Ten recent state events stay in process memory. The app sends no external latency probes. Resolver count and selection describe configuration only. There is no latency estimate or claim of DNS reachability. Third-party backend system logs may include endpoint hostnames in resolution errors. Avoid sharing raw system logs.
+7. DNS presets replace both DNS servers and search domains while active. Profile mode uses profile fields or system defaults. MTU defaults to 1280. Absent or disabled persistent keepalive becomes 25 seconds at runtime to prompt a handshake. This consumes some battery. Large explicit intervals may cause idle freshness timeouts. Split routes and application exclusions can bypass the VPN. Tunnel teardown during recovery can also expose traffic. Always-on and a kill switch are not implemented. A force-stop or process death requires manual restart.
+
+## Checks and remaining work
+
+Nine JUnit methods passed under Java source-file execution using JDK 25, JUnit 4.13.2, ZXing 3.5.4, the official WireGuard classes and Android API stubs. They covered retry limits, timestamp boundaries, X-VPN aliases, native text passthrough, IPv6 and PSK fields, malformed links, QR round trip, configuration round trip, and rejection of malformed keys and script directives. The numeric-address parser used its JVM fallback. These tests did not execute Compose, Android Keystore, the Kotlin service or the native tunnel.
+
+Static checks included Kotlin source formatting and parsing with ktlint, manifest/resource XML parsing, workflow YAML parsing, inspection of the AAR manifest, backend methods and native library names, wrapper checksum comparison, and dependency metadata lookups. The review covered the input inventories and selected implementation paths. It was not a line-by-line audit of all upstream files or a dependency vulnerability scan.
+
+Gradle compilation, full dependency resolution, Android lint, GitHub Actions execution, APK assembly, installation and signing verification were not run here. The included workflow is intended to perform the build and archive checks. There was no Android SDK, emulator, connected device or authorized test server available for device verification.
+
+Before distribution, run the workflow and inspect merged manifests and lint reports. Test Android 10 and 16 on real hardware, notification denial, malformed profiles, consent refusal and revocation, repeated taps, Wi-Fi/mobile transitions, airplane mode, sleep, process death and rapid reconnect. Verify DNS and IPv4/IPv6 routes, app inclusions and exclusions, TCP and UDP payloads, handshake expiry and byte totals with a controlled server. Check the foreground-service declaration against distribution requirements, confirm third-party notices and sign the release with a private release key.
